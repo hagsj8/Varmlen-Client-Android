@@ -347,8 +347,14 @@
       case "import-back":
         setImportMode("choose");
         break;
-      case "import-submit":
+            case "import-submit":
         void importSubscription();
+        break;
+      case "import-miftah":
+        setImportMode("miftah");
+        break;
+      case "import-miftah-submit":
+        void importMiftah();
         break;
     }
   }
