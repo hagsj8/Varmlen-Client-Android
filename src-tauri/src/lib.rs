@@ -14,6 +14,7 @@ mod mobile_vpn;
 mod split;
 mod storage;
 mod subscription;
+mod secure_config;
 mod tray;
 mod updates;
 mod vpn;
@@ -36,6 +37,22 @@ fn parse_vless_uri(uri: String) -> Result<VlessServer, String> {
 #[tauri::command]
 fn parse_subscription_body(body: String) -> Vec<VlessServer> {
     parse_subscription(&body)
+}
+
+#[tauri::command]
+fn encrypt_miftah_config(
+    plaintext: String,
+    password: String,
+) -> Result<String, String> {
+    secure_config::encrypt_config(plaintext, password)
+}
+
+#[tauri::command]
+fn decrypt_miftah_config(
+    envelope: String,
+    password: String,
+) -> Result<String, String> {
+    secure_config::decrypt_config(envelope, password)
 }
 
 #[tauri::command]
@@ -384,6 +401,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             parse_vless_uri,
             parse_subscription_body,
+            encrypt_miftah_config,
+            decrypt_miftah_config,
             parse_subscription_response,
             fetch_subscription,
             sync_subscription_refresh,
