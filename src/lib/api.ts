@@ -506,3 +506,22 @@ export async function setAutostart(
 ): Promise<void> {
   await invoke("set_autostart", { enabled, minimized });
 }
+export function encryptMiftahConfig(
+  plaintext: string,
+  password: string,
+): Promise<string> {
+  return invoke<string>("encrypt_miftah_config", {
+    plaintext,
+    password,
+  });
+}
+
+export function decryptMiftahConfig(
+  envelope: string,
+  password: string,
+): Promise<string> {
+  return invoke<string>("decrypt_miftah_config", {
+    envelope,
+    password,
+  });
+}
