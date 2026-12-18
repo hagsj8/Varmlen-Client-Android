@@ -6,12 +6,12 @@
   import { subs } from "$lib/subs.svelte";
   import { t } from "$lib/i18n.svelte";
   import {
-  readClipboard,
-  writeClipboard,
-  encryptMiftahConfig,
-  saveMiftahFile,
-  openMiftahFile,
-} from "$lib/api";
+    readClipboard,
+    writeClipboard,
+    encryptMiftahConfig,
+    saveMiftahFile,
+    openMiftahFile,
+  } from "$lib/api";
   import { formatRate, sessionDuration } from "$lib/session-stats";
   import { releaseActiveControl } from "$lib/modal-lifecycle";
   import { modalActionFromTarget } from "$lib/modal-events";
@@ -21,10 +21,7 @@
   import FlagIcon from "$lib/components/FlagIcon.svelte";
   import LocationEditor from "$lib/components/LocationEditor.svelte";
   import ServerList from "$lib/components/ServerList.svelte";
-  import {
-    formatJson,
-    isJsonInput,
-  } from "$lib/subscription-json";
+  import { formatJson, isJsonInput } from "$lib/subscription-json";
   import {
     createLocationDraft,
     type LocationEditDraft,
@@ -32,7 +29,6 @@
 
   import type { Subscription, ServerEntry } from "$lib/subs.svelte";
   import type { LocationAction } from "$lib/location-actions";
-
 
   type ModalKind =
     | "none"
@@ -43,12 +39,10 @@
     | "import";
 
   let activeModal = $state<ModalKind>("none");
-  /** Whether the list has moved off its first row: the top edge is shaded only
-   *  then, so at rest the first card is not dimmed for nothing. */
   let listScrolled = $state(false);
-  let importMode = $state<
-  "choose" | "link" | "json" | "miftah" | "export"
-  >("choose");
+  let importMode = $state<"choose" | "link" | "json" | "miftah" | "export">(
+    "choose",
+  );
   let subUrl = $state("");
   let miftahPassword = $state("");
   let exportPassword = $state("");
@@ -66,7 +60,6 @@
   let locationDraft = $state<LocationEditDraft>({ kind: "json", source: "" });
   let locationSaving = $state(false);
   let locationSaveError = $state<string | null>(null);
-  // Fixed-position coords for the "…" menu so it escapes the card's overflow:hidden.
   let menuPos = $state({ top: 0, right: 0 });
 
   function toggleMenu(subId: string, e: MouseEvent) {
@@ -76,13 +69,10 @@
     }
     const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
     const itemCount = subs.list.find((s) => s.id === subId)?.sourceJson ? 5 : 4;
-    // Items are ~36px each; flip up / clamp so the menu always fits.
     menuPos = placePopup(r, 200, itemCount * 36 + 8);
     openMenuFor = subId;
   }
 
-  // Close the … menu on scroll / resize / outside-click — without a blocking
-  // backdrop, so the list still scrolls (and the menu hides the instant it does).
   $effect(() => {
     if (openMenuFor === null) return;
     const close = () => (openMenuFor = null);
@@ -108,42 +98,44 @@
   }
 
   function closeModal(): void {
-  releaseActiveControl();
-  activeModal = "none";
-  infoFor = null;
-  renameFor = null;
-  jsonFor = null;
-  detailFor = null;
-  miftahPassword = "";
-}
+    releaseActiveControl();
+    activeModal = "none";
+    infoFor = null;
+    renameFor = null;
+    jsonFor = null;
+    detailFor = null;
+    miftahPassword = "";
+  }
 
-  function setImportMode(
-  mode: "choose" | "link" | "json" | "miftah",
-): void {
-  releaseActiveControl();
-  importMode = mode;
-  importError = null;
-}
+  function setImportMode(mode: "choose" | "link" | "json" | "miftah"): void {
+    releaseActiveControl();
+    importMode = mode;
+    importError = null;
+  }
 
   function openInfo(sub: Subscription): void {
     infoFor = sub;
     openModal("info");
   }
+
   function openRename(sub: Subscription): void {
     renameFor = sub;
     renameDraft = sub.name;
     openModal("rename");
   }
+
   function commitRename(): void {
     if (renameFor) subs.rename(renameFor.id, renameDraft);
     closeModal();
   }
+
   function openJson(sub: Subscription): void {
     jsonFor = sub;
     jsonDraft = formatJson(sub.sourceJson ?? "{}");
     jsonError = null;
     openModal("subscription-json");
   }
+
   async function saveJson(): Promise<void> {
     if (!jsonFor || !jsonDraft.trim()) return;
     jsonError = null;
@@ -157,6 +149,7 @@
       jsonSaving = false;
     }
   }
+
   function openDetails(server: ServerEntry): void {
     locationDraft = structuredClone(
       $state.snapshot(server.editDraft ?? createLocationDraft(server.raw)),
@@ -165,8 +158,7 @@
     locationSaveError = null;
     openModal("details");
   }
-  /** THE location menu. One instance for the whole page: a state per card left
-   *  several menus open when the user right-clicked in two subscriptions. */
+
   let locMenu = $state<{
     sub: Subscription;
     server: ServerEntry;
@@ -175,8 +167,6 @@
     y: number;
   } | null>(null);
   let locMenuPos = $state({ top: 0, left: 0, origin: "top right" });
-  /** Measured and placed: the menu is invisible until then, so it appears once, where
-   *  it belongs, instead of animating in at a guess and then jumping. */
   let locMenuReady = $state(false);
   let locMenuWidth = $state(0);
   let locMenuEl = $state<HTMLDivElement | undefined>();
@@ -192,10 +182,6 @@
     delete: () => t("menu.deleteLocation"),
   };
 
-  /** Opens at the pointer with its top-right corner under the finger, extending to
-   *  the left (to the right, or above, near an edge), and is as wide as its longest
-   *  item. `max-content` is not enough in every WebKitGTK build, so the width is
-   *  measured from the text and set. */
   async function openLocationMenu(
     sub: Subscription,
     server: ServerEntry,
@@ -206,22 +192,29 @@
     locMenuOpenedAt = Date.now();
     locMenuReady = false;
     locMenuWidth = 160;
-    locMenuPos = placeAtPoint(point.x, point.y, 160, items.length * 33 + 10, 6, "left");
+    locMenuPos = placeAtPoint(
+      point.x,
+      point.y,
+      160,
+      items.length * 33 + 10,
+      6,
+      "left",
+    );
     await tick();
     if (!locMenu || locMenu.server.id !== server.id || !locMenuEl) return;
-    // The text, not the item: an item is a full-width block, so its own width is
-    // the menu's width and the menu could never come out narrower than it started.
     const text = document.createRange();
     let widest = 0;
-    for (const item of locMenuEl.querySelectorAll<HTMLElement>(".loc-menu-item")) {
+    for (const item of locMenuEl.querySelectorAll<HTMLElement>(
+      ".loc-menu-item",
+    )) {
       text.selectNodeContents(item);
       widest = Math.max(widest, Math.ceil(text.getBoundingClientRect().width));
     }
-    // item padding 10+10, menu padding 4+4, border 1+1
     const width = Math.max(96, Math.min(widest + 30, window.innerWidth - 24));
     locMenuWidth = width;
     await tick();
-    const height = locMenuEl?.getBoundingClientRect().height ?? items.length * 33 + 10;
+    const height =
+      locMenuEl?.getBoundingClientRect().height ?? items.length * 33 + 10;
     locMenuPos = placeAtPoint(point.x, point.y, width, height, 6, "left");
     locMenuReady = true;
   }
@@ -242,8 +235,6 @@
     const onDocClick = (event: Event) => {
       const node = event.target as Node | null;
       if (node && (locMenuEl?.contains(node) ?? false)) return;
-      // The click that ends our own right click / long press must not close the
-      // menu it just opened.
       if (Date.now() - locMenuOpenedAt < 250) return;
       closeLocationMenu();
     };
@@ -254,11 +245,6 @@
     const onDocContextmenu = (event: MouseEvent) => {
       const node = event.target as Node | null;
       if (!node || !locMenuEl?.contains(node)) return;
-      // The menu is open and the user right-clicked THROUGH it, because it covers
-      // the rows under and to the right of the cursor. Get out of the way and hand
-      // the gesture to whatever is underneath, the way a native menu hands a
-      // right-click to the window behind it -- otherwise the second right-click
-      // inside one subscription looks dead.
       const x = event.clientX;
       const y = event.clientY;
       event.preventDefault();
@@ -301,7 +287,6 @@
         void subs.pingServer(server);
         break;
       case "rename":
-        // The name lives in the location sheet along with the rest of the entry.
         openDetails(server);
         break;
       case "pin":
@@ -337,71 +322,57 @@
   }
 
   function handleModalAction(action: string): void {
-  switch (action) {
-    case "close":
-      closeModal();
-      break;
-
-    case "save-location":
-      void saveLocationDraft();
-      break;
-
-    case "save-subscription-json":
-      void saveJson();
-      break;
-
-    case "save-rename":
-      commitRename();
-      break;
-
-    case "import-clipboard":
-      void importFromClipboard();
-      break;
-
-    case "import-link":
-      setImportMode("link");
-      break;
-
-    case "import-json":
-      setImportMode("json");
-      break;
-
-    case "import-back":
-      setImportMode("choose");
-      break;
-
-    case "import-submit":
-      void importSubscription();
-      break;
-
-    case "import-miftah":
-      setImportMode("miftah");
-      break;
-
-    case "import-miftah-submit":
-      void importMiftah();
-      break;
-
-    case "export-miftah":
-    importMode = "export";
-    exportError = null;
-    exportPassword = "";
-   openModal("import");
-     break;
-
-    case "export-miftah-submit":
-  void exportMiftah();
-  break;
-
-case "export-miftah-file-submit":
-  void exportMiftahFile();
-  break;
-
-case "import-miftah-file-submit":
-  void importMiftahFile();
-  break;
+    switch (action) {
+      case "close":
+        closeModal();
+        break;
+      case "save-location":
+        void saveLocationDraft();
+        break;
+      case "save-subscription-json":
+        void saveJson();
+        break;
+      case "save-rename":
+        commitRename();
+        break;
+      case "import-clipboard":
+        void importFromClipboard();
+        break;
+      case "import-link":
+        setImportMode("link");
+        break;
+      case "import-json":
+        setImportMode("json");
+        break;
+      case "import-back":
+        setImportMode("choose");
+        break;
+      case "import-submit":
+        void importSubscription();
+        break;
+      case "import-miftah":
+        setImportMode("miftah");
+        break;
+      case "import-miftah-submit":
+        void importMiftah();
+        break;
+      case "export-miftah":
+        importMode = "export";
+        exportError = null;
+        exportPassword = "";
+        openModal("import");
+        break;
+      case "export-miftah-submit":
+        void exportMiftah();
+        break;
+      case "export-miftah-file-submit":
+        void exportMiftahFile();
+        break;
+      case "import-miftah-file-submit":
+        void importMiftahFile();
+        break;
+    }
   }
-}
 
   function handleRootClick(event: MouseEvent): void {
     const boundary = event.currentTarget as HTMLElement;
@@ -420,9 +391,6 @@ case "import-miftah-file-submit":
     if (action) handleModalAction(action);
   }
 
-  // Tauri's Android app plugin emits this while a frontend listener exists.
-  // Register only while this editor is open, so Back closes the sheet and
-  // otherwise keeps the platform's normal navigation/exit behaviour.
   $effect(() => {
     if (!isAndroid || activeModal === "none") return;
     let disposed = false;
@@ -432,18 +400,15 @@ case "import-miftah-file-submit":
         if (disposed) void registered.unregister();
         else listener = registered;
       })
-      .catch((error) => console.error("could not listen for Android Back:", error));
+      .catch((error) =>
+        console.error("could not listen for Android Back:", error),
+      );
     return () => {
       disposed = true;
       void listener?.unregister();
     };
   });
 
-  // Subscription headers (support / web-page URLs) are attacker-controlled, so
-  // only hand the OS opener a vetted web/Telegram scheme — never file:, etc.
-  // Web schemes only. tg: action URIs (tg://proxy, tg://socks, tg://msg_url)
-  // from an attacker-controlled Support-Url could inject a proxy/contact via the
-  // OS opener — https://t.me/… links still work.
   const SAFE_SCHEMES = new Set(["http:", "https:"]);
   async function open(url: string | null) {
     if (!url) return;
@@ -472,145 +437,109 @@ case "import-miftah-file-submit":
     })(),
   );
 
-
   function openImport(): void {
-  setImportMode("choose");
-  subUrl = "";
-  miftahPassword = "";
-  importError = null;
-  openModal("import");
- }
+    setImportMode("choose");
+    subUrl = "";
+    miftahPassword = "";
+    importError = null;
+    openModal("import");
+  }
 
   async function importSubscription(): Promise<void> {
-  if (!subUrl.trim()) return;
-
-  importError = null;
-
-  try {
-    await subs.importFromUrl(subUrl);
-    subUrl = "";
-    closeModal();
-  } catch (e) {
-    importError = e instanceof Error ? e.message : String(e);
-    setImportMode(isJsonInput(subUrl) ? "json" : "link");
-  }
-}
-
-async function importMiftah(): Promise<void> {
-  if (!subUrl.trim() || !miftahPassword.trim()) {
-    importError = "أدخل الكود المشفّر وكلمة المرور";
-    return;
+    if (!subUrl.trim()) return;
+    importError = null;
+    try {
+      await subs.importFromUrl(subUrl);
+      subUrl = "";
+      closeModal();
+    } catch (e) {
+      importError = e instanceof Error ? e.message : String(e);
+      setImportMode(isJsonInput(subUrl) ? "json" : "link");
+    }
   }
 
-  importError = null;
-
-  try {
-    await subs.importMiftahEnvelope(subUrl, miftahPassword);
-
-    subUrl = "";
-    miftahPassword = "";
-    closeModal();
-  } catch (error) {
-    importError =
-      error instanceof Error ? error.message : String(error);
-  }
-}
-
-
-async function importMiftahFile(): Promise<void> {
-  if (!miftahPassword.trim()) {
-    importError = "أدخل كلمة المرور";
-    return;
+  async function importMiftah(): Promise<void> {
+    if (!subUrl.trim() || !miftahPassword.trim()) {
+      importError = "أدخل الكود المشفّر وكلمة المرور";
+      return;
+    }
+    importError = null;
+    try {
+      await subs.importMiftahEnvelope(subUrl, miftahPassword);
+      subUrl = "";
+      miftahPassword = "";
+      closeModal();
+    } catch (error) {
+      importError = error instanceof Error ? error.message : String(error);
+    }
   }
 
-  importError = null;
-
-  try {
-    const envelope = await openMiftahFile();
-
-    if (!envelope) return;
-
-    await subs.importMiftahEnvelope(
-      envelope,
-      miftahPassword,
-    );
-
-    miftahPassword = "";
-    closeModal();
-  } catch (error) {
-    importError =
-      error instanceof Error ? error.message : String(error);
-  }
-}
-
-async function exportMiftah(): Promise<void> {
-  const password = exportPassword.trim();
-
-  if (password.length < 8) {
-    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
-    return;
+  async function importMiftahFile(): Promise<void> {
+    if (!miftahPassword.trim()) {
+      importError = "أدخل كلمة المرور";
+      return;
+    }
+    importError = null;
+    try {
+      const envelope = await openMiftahFile();
+      if (!envelope) return;
+      await subs.importMiftahEnvelope(envelope, miftahPassword);
+      miftahPassword = "";
+      closeModal();
+    } catch (error) {
+      importError = error instanceof Error ? error.message : String(error);
+    }
   }
 
-  exportError = null;
-
-  try {
-    const payload = await subs.selectedSubscriptionForExport();
-    const plaintext = JSON.stringify(payload);
-
-    const encrypted = await encryptMiftahConfig(
-      plaintext,
-      password,
-    );
-
-    await writeClipboard(encrypted);
-
-    exportPassword = "";
-    closeModal();
-  } catch (error) {
-    exportError =
-      error instanceof Error ? error.message : String(error);
-  }
-}
-
-async function exportMiftahFile(): Promise<void> {
-  const password = exportPassword.trim();
-
-  if (password.length < 8) {
-    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
-    return;
+  async function exportMiftah(): Promise<void> {
+    const password = exportPassword.trim();
+    if (password.length < 8) {
+      exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+      return;
+    }
+    exportError = null;
+    try {
+      const payload = await subs.selectedSubscriptionForExport();
+      const plaintext = JSON.stringify(payload);
+      const encrypted = await encryptMiftahConfig(plaintext, password);
+      await writeClipboard(encrypted);
+      exportPassword = "";
+      closeModal();
+    } catch (error) {
+      exportError = error instanceof Error ? error.message : String(error);
+    }
   }
 
-  exportError = null;
-
-  try {
-    const payload = await subs.selectedSubscriptionForExport();
-    const plaintext = JSON.stringify(payload);
-
-    const encrypted = await encryptMiftahConfig(
-      plaintext,
-      password,
-    );
-
-    await saveMiftahFile(encrypted);
-
-    exportPassword = "";
-    closeModal();
-  } catch (error) {
-    exportError =
-      error instanceof Error ? error.message : String(error);
+  async function exportMiftahFile(): Promise<void> {
+    const password = exportPassword.trim();
+    if (password.length < 8) {
+      exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+      return;
+    }
+    exportError = null;
+    try {
+      const payload = await subs.selectedSubscriptionForExport();
+      const plaintext = JSON.stringify(payload);
+      const encrypted = await encryptMiftahConfig(plaintext, password);
+      await saveMiftahFile(encrypted);
+      exportPassword = "";
+      closeModal();
+    } catch (error) {
+      exportError = error instanceof Error ? error.message : String(error);
+    }
   }
-}
 
-
-  /** Quick path: read the clipboard and import it straight away. */
   async function importFromClipboard(): Promise<void> {
     importError = null;
     let text = "";
     try {
-      // Android's WebView blocks navigator.clipboard, so read it natively there.
-      text = (isAndroid ? await readClipboard() : await navigator.clipboard.readText())?.trim() ?? "";
+      text =
+        (
+          isAndroid
+            ? await readClipboard()
+            : await navigator.clipboard.readText()
+        )?.trim() ?? "";
     } catch {
-      // Clipboard blocked — fall back to the compact link entry.
       setImportMode("link");
       importError = t("import.clipboardFail");
       return;
@@ -637,246 +566,397 @@ async function exportMiftahFile(): Promise<void> {
   onclick={handleRootClick}
   onkeydown={handleRootKeydown}
 >
-<div class="home">
-<header class="topbar">
-  <button class="icon-btn" onclick={openImport} aria-label="Add subscription">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
-      <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
-    </svg>
-  </button>
-</header>
-
-<section class="hero">
-    <button
-      class="power"
-      data-status={conn.status}
-      onclick={() => conn.toggle()}
-      aria-label={conn.status === "connected" ? "Disconnect" : "Connect"}
-    >
-      <svg viewBox="0 0 64 64" width="54" height="54" class="power-icon" aria-hidden="true">
-        <path
-          d="M22 18a16 16 0 1 0 20 0"
-          stroke="currentColor"
-          stroke-width="3.5"
-          stroke-linecap="round"
-          fill="none"
-        />
-        <line x1="32" y1="11" x2="32" y2="30" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" />
-      </svg>
-    </button>
-    <div class="status-text" data-status={conn.status}>{statusLabel}</div>
-    <!-- Session pill: what we sent, for how long, what we got back. The space is
-         reserved when disconnected so connecting does not shove the list down. -->
-    <!-- Session pill: what goes out, for how long, what comes back. It never
-         leaves the screen -- "not connected" is a state it reports in grey, not
-         an absence, so the hero does not breathe when the tunnel changes. -->
-    <div class="session-pill" class:idle={conn.status !== "connected"}>
-      <span class="session-part" title={t("session.upload")}
-        ><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 19V6M6 12l6-6 6 6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        {formatRate(conn.sessionUp)}</span
+  <div class="home">
+    <header class="topbar">
+      <button
+        class="icon-btn"
+        onclick={openImport}
+        aria-label="Add subscription"
       >
-      <span class="session-sep" aria-hidden="true"></span>
-      <span class="session-part" title={t("session.duration")}>{connectedFor}</span>
-      <span class="session-sep" aria-hidden="true"></span>
-      <span class="session-part" title={t("session.download")}
-        ><svg width="10" height="10" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 5v13M6 12l6 6 6-6" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M12 5v14M5 12h14"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+          />
         </svg>
-        {formatRate(conn.sessionDown)}</span
+      </button>
+    </header>
+
+    <section class="hero">
+      <button
+        class="power"
+        data-status={conn.status}
+        onclick={() => conn.toggle()}
+        aria-label={conn.status === "connected" ? "Disconnect" : "Connect"}
       >
-    </div>
-    {#if conn.error}
-      <div class="conn-error" class:blocked={conn.status === "dropped"}>{conn.error}</div>
-    {/if}
-    {#if conn.status === "dropped"}
-      <button class="link-btn" onclick={() => conn.clearDrop()}>{t("conn.allowTraffic")}</button>
-    {/if}
-  </section>
-
-  <!-- The list scrolls out under the hero into shade, not across a cut. A layer and
-       not a mask, for the reason given at `.edge-fade` in the layout: a mask makes
-       the scroller a stacking context and its modals paint under the tab pill. -->
-  <div class="top-fade" class:top-fade--on={listScrolled} aria-hidden="true"></div>
-  <main
-    class="scroll"
-    data-scroll
-    onscroll={(event) => (listScrolled = event.currentTarget.scrollTop > 0)}
-  >
-
-  {#each subs.ordered as sub (sub.id)}
-    {@const isManual = subs.isManualCard(sub)}
-    <section class="sub-card" class:pinned={sub.pinned}>
-      <header class="sub-head">
-        <button
-          class="chev-toggle"
-          onclick={() => subs.toggleCollapse(sub.id)}
-          aria-label={sub.collapsed ? "Expand" : "Collapse"}
+        <svg
+          viewBox="0 0 64 64"
+          width="54"
+          height="54"
+          class="power-icon"
+          aria-hidden="true"
         >
-          <svg
-            width="18"
-            height="18"
+          <path
+            d="M22 18a16 16 0 1 0 20 0"
+            stroke="currentColor"
+            stroke-width="3.5"
+            stroke-linecap="round"
+            fill="none"
+          />
+          <line
+            x1="32"
+            y1="11"
+            x2="32"
+            y2="30"
+            stroke="currentColor"
+            stroke-width="3.5"
+            stroke-linecap="round"
+          />
+        </svg>
+      </button>
+      <div class="status-text" data-status={conn.status}>{statusLabel}</div>
+      <div class="session-pill" class:idle={conn.status !== "connected"}>
+        <span class="session-part" title={t("session.upload")}
+          ><svg
+            width="10"
+            height="10"
             viewBox="0 0 24 24"
-            class="chev-icon"
-            style="transform: rotate({sub.collapsed ? -90 : 0}deg)"
+            aria-hidden="true"
           >
-            <path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+            <path
+              d="M12 19V6M6 12l6-6 6 6"
+              stroke="currentColor"
+              stroke-width="2.5"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
-        </button>
-
-        <div class="sub-info">
-          <div class="sub-title">
-            {#if sub.pinned}
-              <svg class="pin-mark" width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z" />
-              </svg>
-            {/if}{sub.name}
-          </div>
-          {#if sub.updateIntervalHours}
-            <div class="sub-meta muted">{t("home.autoUpdate", { h: sub.updateIntervalHours })}</div>
-          {/if}
-          {#if sub.lastError}
-            <div class="sub-meta err" title={sub.lastError}>
-              {t("home.updateFailed", { error: sub.lastError })}
-            </div>
-          {/if}
-        </div>
-
-        {#if !isManual}
-        <button
-          class="head-btn"
-          class:spinning={sub.refreshing}
-          onclick={() => subs.refresh(sub.id)}
-          aria-label="Refresh"
-          disabled={sub.refreshing}
+          {formatRate(conn.sessionUp)}</span
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M21 12a9 9 0 1 1-3.13-6.84M21 4v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </button>
-        {/if}
-        <button
-          class="head-btn"
-          onclick={() => subs.pingSub(sub.id)}
-          aria-label="Ping"
-          disabled={subs.isSubPinging(sub.id)}
+        <span class="session-sep" aria-hidden="true"></span>
+        <span class="session-part" title={t("session.duration")}
+          >{connectedFor}</span
         >
-          <!-- speedometer / gauge — Happ's ping affordance -->
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-            <path d="M12 21a9 9 0 1 0-9-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            <path d="M12 12l5-3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-            <circle cx="12" cy="12" r="1.4" fill="currentColor" />
-          </svg>
-        </button>
-        {#if !isManual}
-        <div class="menu-wrap">
-          <button
-            class="head-btn"
-            aria-label="Subscription menu"
-            onclick={(e) => toggleMenu(sub.id, e)}
+        <span class="session-sep" aria-hidden="true"></span>
+        <span class="session-part" title={t("session.download")}
+          ><svg
+            width="10"
+            height="10"
+            viewBox="0 0 24 24"
+            aria-hidden="true"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
-              <circle cx="5" cy="12" r="1.6" /><circle cx="12" cy="12" r="1.6" /><circle cx="19" cy="12" r="1.6" />
-            </svg>
-          </button>
-          {#if openMenuFor === sub.id}
-            <div class="menu" role="menu" use:portal style="top: {menuPos.top}px; right: {menuPos.right}px;">
-              <button role="menuitem" class="menu-item" onclick={() => openInfo(sub)}>
-                {t("menu.info")}
-              </button>
-              <button role="menuitem" class="menu-item" onclick={() => openRename(sub)}>
-                {t("menu.rename")}
-              </button>
-              {#if sub.sourceJson}
-                <button role="menuitem" class="menu-item" onclick={() => openJson(sub)}>
-                  {t("menu.json")}
-                </button>
-              {/if}
-              <button
-                role="menuitem"
-                class="menu-item"
-                onclick={() => { subs.togglePin(sub.id); openMenuFor = null; }}
-              >
-                {sub.pinned ? t("menu.unpin") : t("menu.pin")}
-              </button>
-              <button
-                role="menuitem"
-                class="menu-item danger"
-                onclick={() => { subs.remove(sub.id); openMenuFor = null; }}
-              >
-                {t("menu.remove")}
-              </button>
-            </div>
-          {/if}
-        </div>
-        {/if}
-      </header>
-
-      {#if !isManual}
-      <div class="sub-traffic">
-        {#if sub.webPageUrl}
-          <button class="round-btn" aria-label="Website" onclick={() => open(sub.webPageUrl)}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 16v-4" />
-              <path d="M12 8h.01" />
-            </svg>
-          </button>
-        {/if}
-        <!-- Drawn even when the provider sent nothing: a subscription that reports no
-             quota is information, not an absence, and the empty strip is how that
-             reads. -->
-        <div class="traffic-bar">
-          <span class="traffic-fill" style="width: {subs.trafficPercent(sub)}%"></span>
-          <span class="traffic-text">{subs.hasTraffic(sub) ? subs.trafficText(sub) : t("home.trafficNone")}</span>
-        </div>
-        {#if sub.supportUrl}
-          <button class="round-btn" aria-label="Telegram" onclick={() => open(sub.supportUrl)}>
-            <svg width="23" height="23" viewBox="0 0 128 128" fill="currentColor" aria-hidden="true">
-              <path d="M28.9700376,63.3244248 C47.6273373,55.1957357 60.0684594,49.8368063 66.2934036,47.2476366 C84.0668845,39.855031 87.7600616,38.5708563 90.1672227,38.528 C90.6966555,38.5191258 91.8804274,38.6503351 92.6472251,39.2725385 C93.294694,39.7979149 93.4728387,40.5076237 93.5580865,41.0057381 C93.6433345,41.5038525 93.7494885,42.63857 93.6651041,43.5252052 C92.7019529,53.6451182 88.5344133,78.2034783 86.4142057,89.5379542 C85.5170662,94.3339958 83.750571,95.9420841 82.0403991,96.0994568 C78.3237996,96.4414641 75.5015827,93.6432685 71.9018743,91.2836143 C66.2690414,87.5912212 63.0868492,85.2926952 57.6192095,81.6896017 C51.3004058,77.5256038 55.3966232,75.2369981 58.9976911,71.4967761 C59.9401076,70.5179421 76.3155302,55.6232293 76.6324771,54.2720454 C76.6721165,54.1030573 76.7089039,53.4731496 76.3346867,53.1405352 C75.9604695,52.8079208 75.4081573,52.921662 75.0095933,53.0121213 C74.444641,53.1403447 65.4461175,59.0880351 48.0140228,70.8551922 C45.4598218,72.6091037 43.1463059,73.4636682 41.0734751,73.4188859 C38.7883453,73.3695169 34.3926725,72.1268388 31.1249416,71.0646282 C27.1169366,69.7617838 23.931454,69.0729605 24.208838,66.8603276 C24.3533167,65.7078514 25.9403832,64.5292172 28.9700376,63.3244248 Z" />
-            </svg>
-          </button>
-        {/if}
+            <path
+              d="M12 5v13M6 12l6 6 6-6"
+              stroke="currentColor"
+              stroke-width="2.5"
+              fill="none"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          {formatRate(conn.sessionDown)}</span
+        >
       </div>
+      {#if conn.error}
+        <div class="conn-error" class:blocked={conn.status === "dropped"}>
+          {conn.error}
+        </div>
       {/if}
-
-      {#if sub.description}
-        <div class="description">{sub.description}</div>
-      {/if}
-
-      {#if subs.expiresText(sub)}
-        <div class="expires muted small">{t("home.expires", { date: subs.expiresText(sub) ?? "" })}</div>
-      {/if}
-
-      {#if !sub.collapsed}
-        <ServerList
-          servers={subs.visibleLocations(sub, subs.isRevealed(sub.id))}
-          selectedServerId={subs.selectedServerId}
-          pings={subs.pings}
-          hiddenIds={subs.hiddenLocationIds(sub)}
-          pinnedIds={subs.locationPinnedIds(sub)}
-          onSelect={(id) => subs.selectServer(id)}
-          onDetails={openDetails}
-          onMenu={(server, point) => void openLocationMenu(sub, server, point)}
-        />
-        {#if subs.hiddenCount(sub) > 0}
-          <button class="link-btn hidden-toggle" onclick={() => subs.toggleRevealed(sub.id)}>
-            {subs.isRevealed(sub.id)
-              ? t("home.hideHiddenLocations")
-              : t("home.hiddenLocations", { n: subs.hiddenCount(sub) })}
-          </button>
-        {/if}
+      {#if conn.status === "dropped"}
+        <button class="link-btn" onclick={() => conn.clearDrop()}>
+          {t("conn.allowTraffic")}
+        </button>
       {/if}
     </section>
-  {/each}
 
-  {#if subs.list.length === 0}
-    <div class="empty muted">{t("home.empty")}</div>
-  {:else if subs.selectionLost && subs.selectedServerId === null && subs.selectedLabel}
-    <div class="empty muted">{t("home.selectionLost", { name: subs.selectedLabel })}</div>
-  {/if}
-</main>
+    <div
+      class="top-fade"
+      class:top-fade--on={listScrolled}
+      aria-hidden="true"
+    ></div>
+    <main
+      class="scroll"
+      data-scroll
+      onscroll={(event) =>
+        (listScrolled = event.currentTarget.scrollTop > 0)}
+    >
+      {#each subs.ordered as sub (sub.id)}
+        {@const isManual = subs.isManualCard(sub)}
+        <section class="sub-card" class:pinned={sub.pinned}>
+          <header class="sub-head">
+            <button
+              class="chev-toggle"
+              onclick={() => subs.toggleCollapse(sub.id)}
+              aria-label={sub.collapsed ? "Expand" : "Collapse"}
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                class="chev-icon"
+                style="transform: rotate({sub.collapsed ? -90 : 0}deg)"
+              >
+                <path
+                  d="M6 9l6 6 6-6"
+                  stroke="currentColor"
+                  stroke-width="2.2"
+                  fill="none"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </button>
+
+            <div class="sub-info">
+              <div class="sub-title">
+                {#if sub.pinned}
+                  <svg
+                    class="pin-mark"
+                    width="12"
+                    height="12"
+                    viewBox="0 0 16 16"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M9.828.722a.5.5 0 0 1 .354.146l4.95 4.95a.5.5 0 0 1 0 .707c-.48.48-1.072.588-1.503.588-.177 0-.335-.018-.46-.039l-3.134 3.134a5.927 5.927 0 0 1 .16 1.013c.046.702-.032 1.687-.72 2.375a.5.5 0 0 1-.707 0l-2.829-2.828-3.182 3.182c-.195.195-1.219.902-1.414.707-.195-.195.512-1.22.707-1.414l3.182-3.182-2.828-2.829a.5.5 0 0 1 0-.707c.688-.688 1.673-.767 2.375-.72a5.922 5.922 0 0 1 1.013.16l3.134-3.133a2.772 2.772 0 0 1-.04-.461c0-.43.108-1.022.589-1.503a.5.5 0 0 1 .353-.146z"
+                    />
+                  </svg>
+                {/if}{sub.name}
+              </div>
+              {#if sub.updateIntervalHours}
+                <div class="sub-meta muted">
+                  {t("home.autoUpdate", { h: sub.updateIntervalHours })}
+                </div>
+              {/if}
+              {#if sub.lastError}
+                <div class="sub-meta err" title={sub.lastError}>
+                  {t("home.updateFailed", { error: sub.lastError })}
+                </div>
+              {/if}
+            </div>
+
+            {#if !isManual}
+              <button
+                class="head-btn"
+                class:spinning={sub.refreshing}
+                onclick={() => subs.refresh(sub.id)}
+                aria-label="Refresh"
+                disabled={sub.refreshing}
+              >
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M21 12a9 9 0 1 1-3.13-6.84M21 4v5h-5"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+            {/if}
+            <button
+              class="head-btn"
+              onclick={() => subs.pingSub(sub.id)}
+              aria-label="Ping"
+              disabled={subs.isSubPinging(sub.id)}
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M12 21a9 9 0 1 0-9-9"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+                <path
+                  d="M12 12l5-3"
+                  stroke="currentColor"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                />
+                <circle cx="12" cy="12" r="1.4" fill="currentColor" />
+              </svg>
+            </button>
+            {#if !isManual}
+              <div class="menu-wrap">
+                <button
+                  class="head-btn"
+                  aria-label="Subscription menu"
+                  onclick={(e) => toggleMenu(sub.id, e)}
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="currentColor"
+                  >
+                    <circle cx="5" cy="12" r="1.6" />
+                    <circle cx="12" cy="12" r="1.6" />
+                    <circle cx="19" cy="12" r="1.6" />
+                  </svg>
+                </button>
+                {#if openMenuFor === sub.id}
+                  <div
+                    class="menu"
+                    role="menu"
+                    use:portal
+                    style="top: {menuPos.top}px; right: {menuPos.right}px;"
+                  >
+                    <button
+                      role="menuitem"
+                      class="menu-item"
+                      onclick={() => openInfo(sub)}
+                    >
+                      {t("menu.info")}
+                    </button>
+                    <button
+                      role="menuitem"
+                      class="menu-item"
+                      onclick={() => openRename(sub)}
+                    >
+                      {t("menu.rename")}
+                    </button>
+                    {#if sub.sourceJson}
+                      <button
+                        role="menuitem"
+                        class="menu-item"
+                        onclick={() => openJson(sub)}
+                      >
+                        {t("menu.json")}
+                      </button>
+                    {/if}
+                    <button
+                      role="menuitem"
+                      class="menu-item"
+                      onclick={() => {
+                        subs.togglePin(sub.id);
+                        openMenuFor = null;
+                      }}
+                    >
+                      {sub.pinned ? t("menu.unpin") : t("menu.pin")}
+                    </button>
+                    <button
+                      role="menuitem"
+                      class="menu-item danger"
+                      onclick={() => {
+                        subs.remove(sub.id);
+                        openMenuFor = null;
+                      }}
+                    >
+                      {t("menu.remove")}
+                    </button>
+                  </div>
+                {/if}
+              </div>
+            {/if}
+          </header>
+
+          {#if !isManual}
+            <div class="sub-traffic">
+              {#if sub.webPageUrl}
+                <button
+                  class="round-btn"
+                  aria-label="Website"
+                  onclick={() => open(sub.webPageUrl)}
+                >
+                  <svg
+                    width="20"
+                    height="20"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    aria-hidden="true"
+                  >
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M12 16v-4" />
+                    <path d="M12 8h.01" />
+                  </svg>
+                </button>
+              {/if}
+              <div class="traffic-bar">
+                <span
+                  class="traffic-fill"
+                  style="width: {subs.trafficPercent(sub)}%"
+                ></span>
+                <span class="traffic-text"
+                  >{subs.hasTraffic(sub)
+                    ? subs.trafficText(sub)
+                    : t("home.trafficNone")}</span
+                >
+              </div>
+              {#if sub.supportUrl}
+                <button
+                  class="round-btn"
+                  aria-label="Telegram"
+                  onclick={() => open(sub.supportUrl)}
+                >
+                  <svg
+                    width="23"
+                    height="23"
+                    viewBox="0 0 128 128"
+                    fill="currentColor"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M28.9700376,63.3244248 C47.6273373,55.1957357 60.0684594,49.8368063 66.2934036,47.2476366 C84.0668845,39.855031 87.7600616,38.5708563 90.1672227,38.528 C90.6966555,38.5191258 91.8804274,38.6503351 92.6472251,39.2725385 C93.294694,39.7979149 93.4728387,40.5076237 93.5580865,41.0057381 C93.6433345,41.5038525 93.7494885,42.63857 93.6651041,43.5252052 C92.7019529,53.6451182 88.5344133,78.2034783 86.4142057,89.5379542 C85.5170662,94.3339958 83.750571,95.9420841 82.0403991,96.0994568 C78.3237996,96.4414641 75.5015827,93.6432685 71.9018743,91.2836143 C66.2690414,87.5912212 63.0868492,85.2926952 57.6192095,81.6896017 C51.3004058,77.5256038 55.3966232,75.2369981 58.9976911,71.4967761 C59.9401076,70.5179421 76.3155302,55.6232293 76.6324771,54.2720454 C76.6721165,54.1030573 76.7089039,53.4731496 76.3346867,53.1405352 C75.9604695,52.8079208 75.4081573,52.921662 75.0095933,53.0121213 C74.444641,53.1403447 65.4461175,59.0880351 48.0140228,70.8551922 C45.4598218,72.6091037 43.1463059,73.4636682 41.0734751,73.4188859 C38.7883453,73.3695169 34.3926725,72.1268388 31.1249416,71.0646282 C27.1169366,69.7617838 23.931454,69.0729605 24.208838,66.8603276 C24.3533167,65.7078514 25.9403832,64.5292172 28.9700376,63.3244248 Z"
+                    />
+                  </svg>
+                </button>
+              {/if}
+            </div>
+          {/if}
+
+          {#if sub.description}
+            <div class="description">{sub.description}</div>
+          {/if}
+
+          {#if subs.expiresText(sub)}
+            <div class="expires muted small">
+              {t("home.expires", { date: subs.expiresText(sub) ?? "" })}
+            </div>
+          {/if}
+
+          {#if !sub.collapsed}
+            <ServerList
+              servers={subs.visibleLocations(sub, subs.isRevealed(sub.id))}
+              selectedServerId={subs.selectedServerId}
+              pings={subs.pings}
+              hiddenIds={subs.hiddenLocationIds(sub)}
+              pinnedIds={subs.locationPinnedIds(sub)}
+              onSelect={(id) => subs.selectServer(id)}
+              onDetails={openDetails}
+              onMenu={(server, point) =>
+                void openLocationMenu(sub, server, point)}
+            />
+            {#if subs.hiddenCount(sub) > 0}
+              <button
+                class="link-btn hidden-toggle"
+                onclick={() => subs.toggleRevealed(sub.id)}
+              >
+                {subs.isRevealed(sub.id)
+                  ? t("home.hideHiddenLocations")
+                  : t("home.hiddenLocations", { n: subs.hiddenCount(sub) })}
+              </button>
+            {/if}
+          {/if}
+        </section>
+      {/each}
+
+      {#if subs.list.length === 0}
+        <div class="empty muted">{t("home.empty")}</div>
+      {:else if subs.selectionLost && subs.selectedServerId === null && subs.selectedLabel}
+        <div class="empty muted">
+          {t("home.selectionLost", { name: subs.selectedLabel })}
+        </div>
+      {/if}
+    </main>
+  </div>
 </div>
 
 {#if locMenu}
