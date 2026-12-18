@@ -40,8 +40,9 @@
   /** Whether the list has moved off its first row: the top edge is shaded only
    *  then, so at rest the first card is not dimmed for nothing. */
   let listScrolled = $state(false);
-  let importMode = $state<"choose" | "link" | "json">("choose");
+  let importMode = $state<"choose" | "link" | "json" | "miftah">("choose");
   let subUrl = $state("");
+  let miftahPassword = $state("");
   let importError = $state<string | null>(null);
   let openMenuFor = $state<string | null>(null);
   let infoFor = $state<Subscription | null>(null);
@@ -97,18 +98,22 @@
   }
 
   function closeModal(): void {
-    releaseActiveControl();
-    activeModal = "none";
-    infoFor = null;
-    renameFor = null;
-    jsonFor = null;
-    detailFor = null;
-  }
+  releaseActiveControl();
+  activeModal = "none";
+  infoFor = null;
+  renameFor = null;
+  jsonFor = null;
+  detailFor = null;
+  miftahPassword = "";
+}
 
-  function setImportMode(mode: "choose" | "link" | "json"): void {
-    releaseActiveControl();
-    importMode = mode;
-  }
+  function setImportMode(
+  mode: "choose" | "link" | "json" | "miftah",
+): void {
+  releaseActiveControl();
+  importMode = mode;
+  importError = null;
+}
 
   function openInfo(sub: Subscription): void {
     infoFor = sub;
@@ -430,24 +435,45 @@
 
 
   function openImport(): void {
-    setImportMode("choose");
-    subUrl = "";
-    importError = null;
-    openModal("import");
-  }
+  setImportMode("choose");
+  subUrl = "";
+  miftahPassword = "";
+  importError = null;
+  openModal("import");
+ }
 
   async function importSubscription(): Promise<void> {
-    if (!subUrl.trim()) return;
-    importError = null;
-    try {
-      await subs.importFromUrl(subUrl);
-      subUrl = "";
-      closeModal();
-    } catch (e) {
-      importError = e instanceof Error ? e.message : String(e);
-      setImportMode(isJsonInput(subUrl) ? "json" : "link");
-    }
+  if (!subUrl.trim()) return;
+
+  importError = null;
+
+  try {
+    await subs.importFromUrl(subUrl);
+    subUrl = "";
+    closeModal();
+  } catch (e) {
+    importError = e instanceof Error ? e.message : String(e);
+    setImportMode(isJsonInput(subUrl) ? "json" : "link");
   }
+}
+
+async function importMiftah(): Promise<void> {
+  if (!subUrl.trim() || !miftahPassword.trim()) {
+    importError = "أدخل الكود المشفّر وكلمة المرور";
+    return;
+  }
+
+  importError = null;
+
+  try {
+    await subs.importMiftahEnvelope(subUrl, miftahPassword);
+    subUrl = "";
+    miftahPassword = "";
+    closeModal();
+  } catch (error) {
+    importError = error instanceof Error ? error.message : String(error);
+  }
+}
 
   /** Quick path: read the clipboard and import it straight away. */
   async function importFromClipboard(): Promise<void> {
@@ -931,44 +957,50 @@
           </svg>
         </button>
       </header>
-      {#if importMode === "choose"}
-        <p class="muted">{t("import.hint")}</p>
-        <div class="import-choice">
-          <button type="button" class="btn btn-primary" data-modal-action="import-clipboard" disabled={subs.importing}>
-            {subs.importing ? t("import.importing") : t("import.fromClipboard")}
-          </button>
-          <button type="button" class="btn" data-modal-action="import-link" disabled={subs.importing}>
-            {t("import.link")}
-          </button>
-          <button type="button" class="btn" data-modal-action="import-json" disabled={subs.importing}>
-            {t("import.json")}
-          </button>
-        </div>
-        {#if importError}
-          <div class="error">{importError}</div>
-        {/if}
-      {:else if importMode === "link"}
-        <p class="muted">{t("import.linkHint")}</p>
-        <input
-          type="text"
-          class="import-link"
-          placeholder="https://…"
-          bind:value={subUrl}
-          data-enter-action="import-submit"
-          disabled={subs.importing}
-        />
-        {#if importError}
-          <div class="error">{importError}</div>
-        {/if}
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" data-modal-action="import-back" disabled={subs.importing}>
-            {t("import.back")}
-          </button>
-          <button type="button" class="btn btn-primary" data-modal-action="import-submit" disabled={subs.importing || !subUrl.trim()}>
-            {subs.importing ? t("import.importing") : t("import.add")}
-          </button>
-        </div>
-      {:else}
+      
+{#if importMode === "choose"}
+  <p class="muted">{t("import.hint")}</p>
+  <div class="import-choice">
+    <button type="button" class="btn btn-primary" data-modal-action="import-clipboard" disabled={subs.importing}>
+      {subs.importing ? t("import.importing") : t("import.fromClipboard")}
+    </button>
+    <button type="button" class="btn" data-modal-action="import-link" disabled={subs.importing}>
+      {t("import.link")}
+    </button>
+    <button type="button" class="btn" data-modal-action="import-json" disabled={subs.importing}>
+      {t("import.json")}
+    </button>
+    <button type="button" class="btn" data-modal-action="import-miftah" disabled={subs.importing}>
+      استيراد كود Miftah مشفّر
+    </button>
+  </div>
+  {#if importError}
+    <div class="error">{importError}</div>
+  {/if}
+
+{:else if importMode === "link"}
+  <p class="muted">{t("import.linkHint")}</p>
+  <input
+    type="text"
+    class="import-link"
+    placeholder="https://…"
+    bind:value={subUrl}
+    data-enter-action="import-submit"
+    disabled={subs.importing}
+  />
+  {#if importError}
+    <div class="error">{importError}</div>
+  {/if}
+  <div class="modal-actions">
+    <button type="button" class="btn btn-ghost" data-modal-action="import-back" disabled={subs.importing}>
+      {t("import.back")}
+    </button>
+    <button type="button" class="btn btn-primary" data-modal-action="import-submit" disabled={subs.importing || !subUrl.trim()}>
+      {subs.importing ? t("import.importing") : t("import.add")}
+    </button>
+  </div>
+
+      {:else if importMode === "json"}
         <p class="muted">{t("import.jsonHint")}</p>
         <textarea
           class="import-json"
@@ -988,6 +1020,52 @@
             {subs.importing ? t("import.importing") : t("import.add")}
           </button>
         </div>
+
+{:else if importMode === "miftah"}
+  <p class="muted">
+    أدخل الكود المشفّر وكلمة المرور الخاصة به.
+  </p>
+
+  <textarea
+    class="import-json"
+    placeholder="الصق كود Miftah المشفّر هنا"
+    bind:value={subUrl}
+    spellcheck="false"
+    disabled={subs.importing}
+  ></textarea>
+
+  <input
+    type="password"
+    class="import-link"
+    placeholder="كلمة مرور فك التشفير"
+    bind:value={miftahPassword}
+    disabled={subs.importing}
+  />
+
+  {#if importError}
+    <div class="error">{importError}</div>
+  {/if}
+
+  <div class="modal-actions">
+    <button
+      type="button"
+      class="btn btn-ghost"
+      data-modal-action="import-back"
+      disabled={subs.importing}
+    >
+      رجوع
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="import-miftah-submit"
+      disabled={subs.importing || !subUrl.trim() || !miftahPassword.trim()}
+    >
+      {subs.importing ? "جارٍ فك التشفير..." : "فك التشفير والاستيراد"}
+    </button>
+  </div>
+
       {/if}
     </div>
   </div>
