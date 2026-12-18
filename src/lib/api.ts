@@ -1,6 +1,10 @@
 import { invoke } from "@tauri-apps/api/core";
 import { save, open } from "@tauri-apps/plugin-dialog";
 import { writeTextFile, readTextFile } from "@tauri-apps/plugin-fs";
+import { platform } from "@tauri-apps/plugin-os";
+async function isAndroid(): Promise<boolean> {
+  return (await platform()) === "android";
+}
 
 export interface VlessServer {
   id: string;
@@ -530,6 +534,15 @@ export function decryptMiftahConfig(
 export async function saveMiftahFile(
   envelope: string,
 ): Promise<void> {
+  // Android
+  if (await isAndroid()) {
+    await invoke<void>("save_miftah_file", {
+      content: envelope,
+    });
+    return;
+  }
+
+  // Desktop
   const filePath = await save({
     defaultPath: "config.miftah",
     filters: [
@@ -544,7 +557,14 @@ export async function saveMiftahFile(
 
   await writeTextFile(filePath, envelope);
 }
+
 export async function openMiftahFile(): Promise<string | null> {
+  // Android
+  if (await isAndroid()) {
+    return await invoke<string | null>("open_miftah_file");
+  }
+
+  // Desktop
   const filePath = await open({
     multiple: false,
     directory: false,
