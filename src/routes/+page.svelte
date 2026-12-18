@@ -1274,13 +1274,12 @@ async function exportMiftahFile(): Promise<void> {
       disabled={exportPassword.trim().length < 8}
     >
       نسخ كود مشفّر
-        </button>
-    </div>
+            </button>
   </div>
 </div>
 {/if}
 
-<style>
+  <style>
   .page-root {
     display: contents;
   }
