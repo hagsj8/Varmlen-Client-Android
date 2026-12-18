@@ -422,8 +422,9 @@ pub fn run() {
     }
 
     builder
-        .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_dialog::init())
+     ز   .plugin(tauri_plugin_opener::init())
+     ز   .plugin(tauri_plugin_dialog::init())
+         .plugin(tauri_plugin_fs::init())
         .invoke_handler(tauri::generate_handler![
             parse_vless_uri,
             parse_subscription_body,
