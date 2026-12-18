@@ -1275,12 +1275,11 @@ async function exportMiftahFile(): Promise<void> {
     >
       نسخ كود مشفّر
     </button>
-   </div>
-{/if}
-
     </div>
   </div>
 {/if}
+
+</div>
 
 <style>
   .page-root {
