@@ -1267,19 +1267,20 @@ async function exportMiftahFile(): Promise<void> {
       تصدير ملف
     </button>
 
-    <button
+        <button
       type="button"
       class="btn btn-primary"
       data-modal-action="export-miftah-submit"
       disabled={exportPassword.trim().length < 8}
     >
       نسخ كود مشفّر
-            </button>
+    </button>
   </div>
-</div>
-{/if}
+  {/if}
+    </div>
+  </div>
 
-  <style>
+<style>
   .page-root {
     display: contents;
   }
