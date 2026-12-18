@@ -525,3 +525,10 @@ export function decryptMiftahConfig(
     password,
   });
 }
+export function saveMiftahFile(
+  envelope: string,
+): Promise<void> {
+  return invoke<void>("save_miftah_file", {
+    envelope,
+  });
+}
