@@ -9,7 +9,6 @@
   readClipboard,
   writeClipboard,
   encryptMiftahConfig,
-  decryptMiftahConfig,
   saveMiftahFile,
   openMiftahFile,
 } from "$lib/api";
@@ -517,6 +516,7 @@ async function importMiftah(): Promise<void> {
   }
 }
 
+
 async function importMiftahFile(): Promise<void> {
   if (!miftahPassword.trim()) {
     importError = "أدخل كلمة المرور";
@@ -542,6 +542,65 @@ async function importMiftahFile(): Promise<void> {
       error instanceof Error ? error.message : String(error);
   }
 }
+
+async function exportMiftah(): Promise<void> {
+  const password = exportPassword.trim();
+
+  if (password.length < 8) {
+    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+    return;
+  }
+
+  exportError = null;
+
+  try {
+    const payload = await subs.selectedSubscriptionForExport();
+    const plaintext = JSON.stringify(payload);
+
+    const encrypted = await encryptMiftahConfig(
+      plaintext,
+      password,
+    );
+
+    await writeClipboard(encrypted);
+
+    exportPassword = "";
+    closeModal();
+  } catch (error) {
+    exportError =
+      error instanceof Error ? error.message : String(error);
+  }
+}
+
+async function exportMiftahFile(): Promise<void> {
+  const password = exportPassword.trim();
+
+  if (password.length < 8) {
+    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+    return;
+  }
+
+  exportError = null;
+
+  try {
+    const payload = await subs.selectedSubscriptionForExport();
+    const plaintext = JSON.stringify(payload);
+
+    const encrypted = await encryptMiftahConfig(
+      plaintext,
+      password,
+    );
+
+    await saveMiftahFile(encrypted);
+
+    exportPassword = "";
+    closeModal();
+  } catch (error) {
+    exportError =
+      error instanceof Error ? error.message : String(error);
+  }
+}
+
 
   /** Quick path: read the clipboard and import it straight away. */
   async function importFromClipboard(): Promise<void> {
@@ -1120,6 +1179,7 @@ async function importMiftahFile(): Promise<void> {
     </button>
   </div>
 
+
 {:else if importMode === "miftah"}
   <p class="muted">
     أدخل الكود المشفّر أو اختر ملف Miftah، ثم أدخل كلمة المرور.
@@ -1172,7 +1232,52 @@ async function importMiftahFile(): Promise<void> {
       فك التشفير والاستيراد
     </button>
   </div>
+
+{:else if importMode === "export"}
+  <p class="muted">
+    أدخل كلمة مرور لحماية إعداداتك المشفّرة. استخدم نفس كلمة المرور عند الاستيراد.
+  </p>
+
+  <input
+    type="password"
+    class="import-link"
+    placeholder="كلمة المرور (8 أحرف على الأقل)"
+    bind:value={exportPassword}
+  />
+
+  {#if exportError}
+    <div class="error">{exportError}</div>
+  {/if}
+
+  <div class="modal-actions">
+    <button
+      type="button"
+      class="btn btn-ghost"
+      data-modal-action="import-back"
+    >
+      رجوع
+    </button>
+
+    <button
+      type="button"
+      class="btn"
+      data-modal-action="export-miftah-file-submit"
+      disabled={exportPassword.trim().length < 8}
+    >
+      تصدير ملف
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="export-miftah-submit"
+      disabled={exportPassword.trim().length < 8}
+    >
+      نسخ كود مشفّر
+    </button>
+  </div>
 {/if}
+
 
 </div>
 
