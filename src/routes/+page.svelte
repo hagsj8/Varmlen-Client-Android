@@ -1274,8 +1274,10 @@ async function exportMiftahFile(): Promise<void> {
       disabled={exportPassword.trim().length < 8}
     >
       نسخ كود مشفّر
-    </button>
+        </button>
     </div>
+  </div>
+</div>
 {/if}
 
 <style>
