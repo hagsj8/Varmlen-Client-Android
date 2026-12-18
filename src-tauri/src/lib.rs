@@ -39,6 +39,7 @@ fn parse_subscription_body(body: String) -> Vec<VlessServer> {
     parse_subscription(&body)
 }
 
+
 #[tauri::command]
 fn encrypt_miftah_config(
     plaintext: String,
@@ -54,6 +55,7 @@ fn decrypt_miftah_config(
 ) -> Result<String, String> {
     secure_config::decrypt_config(envelope, password)
 }
+
 
 #[tauri::command]
 fn parse_subscription_response(
