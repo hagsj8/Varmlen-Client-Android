@@ -1,4 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
+import { save } from "@tauri-apps/plugin-dialog";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
 
 export interface VlessServer {
   id: string;
@@ -525,10 +527,20 @@ export function decryptMiftahConfig(
     password,
   });
 }
-export function saveMiftahFile(
+export async function saveMiftahFile(
   envelope: string,
 ): Promise<void> {
-  return invoke<void>("save_miftah_file", {
-    envelope,
+  const filePath = await save({
+    defaultPath: "config.miftah",
+    filters: [
+      {
+        name: "Miftah Config",
+        extensions: ["miftah"],
+      },
+    ],
   });
+
+  if (!filePath) return;
+
+  await writeTextFile(filePath, envelope);
 }
