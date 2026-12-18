@@ -46,7 +46,32 @@ fn encrypt_miftah_config(
 ) -> Result<String, String> {
     secure_config::encrypt_config(plaintext, password)
 }
+#[tauri::command]
+async fn save_miftah_file(
+    app: tauri::AppHandle,
+    envelope: String,
+) -> Result<(), String> {
+    use tauri_plugin_dialog::DialogExt;
 
+    let file_path = app
+        .dialog()
+        .file()
+        .add_filter("Miftah Config", &["miftah"])
+        .set_file_name("config.miftah")
+        .save_file()
+        .await;
+
+    let Some(file_path) = file_path else {
+        return Ok(());
+    };
+
+    let path = file_path
+        .into_path()
+        .map_err(|e| e.to_string())?;
+
+    std::fs::write(path, envelope.as_bytes())
+        .map_err(|e| e.to_string())
+}
 #[tauri::command]
 fn decrypt_miftah_config(
     envelope: String,
