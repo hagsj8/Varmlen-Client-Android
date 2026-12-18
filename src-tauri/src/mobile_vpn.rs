@@ -306,15 +306,6 @@ pub fn read_clipboard<R: Runtime>(app: &AppHandle<R>) -> Result<String, String> 
         .map_err(|e| e.to_string())
 }
 
-/// Read the system clipboard (WebView blocks navigator.clipboard on Android).
-pub fn read_clipboard<R: Runtime>(app: &AppHandle<R>) -> Result<String, String> {
-    let vpn = app.state::<Vpn<R>>();
-    vpn.0
-        .run_mobile_plugin::<ClipResp>("readClipboard", ())
-        .map(|r| r.text)
-        .map_err(|e| e.to_string())
-}
-
 #[derive(Serialize)]
 struct ClipboardWriteArgs {
     text: String,
