@@ -7,6 +7,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.webkit.WebView
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -47,6 +49,10 @@ class LongPressHapticsArgs {
 @InvokeArg
 class ClipboardWriteArgs {
     var text: String = ""
+}
+@InvokeArg
+class MiftahFileArgs {
+    var content: String = ""
 }
 
 @InvokeArg
@@ -188,6 +194,7 @@ class VpnPlugin(private val activity: Activity) : Plugin(activity) {
     }
 
     private var webView: WebView? = null
+    private var pendingMiftahContent: String? = null
 
     override fun load(webView: WebView) {
         super.load(webView)
@@ -422,7 +429,102 @@ class VpnPlugin(private val activity: Activity) : Plugin(activity) {
             invoke.reject(error.message ?: "Could not write to the clipboard")
         }
     }
+    @Command
+    fun openMiftahFile(invoke: Invoke) {
+        try {
+            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "*/*"
+                putExtra(
+                    Intent.EXTRA_MIME_TYPES,
+                    arrayOf("application/json", "application/octet-stream", "text/plain")
+                )
+            }
+            startActivityForResult(invoke, intent, "onMiftahFileOpened")
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Could not open Miftah file")
+        }
+    }
 
+    @ActivityCallback
+    fun onMiftahFileOpened(invoke: Invoke, result: ActivityResult) { 
+        @Command
+    fun saveMiftahFile(invoke: Invoke) {
+        val args = invoke.parseArgs(MiftahFileArgs::class.java)
+
+        if (args.content.isBlank() || args.content.length > 2 * 1024 * 1024) {
+            invoke.reject("Invalid Miftah content")
+            return
+        }
+
+        pendingMiftahContent = args.content
+
+        try {
+            val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(Intent.EXTRA_TITLE, "config.miftah")
+            }
+
+            startActivityForResult(invoke, intent, "onMiftahFileSaved")
+        } catch (error: Throwable) {
+            pendingMiftahContent = null
+            invoke.reject(error.message ?: "Could not create Miftah file")
+        }
+    }
+
+    @ActivityCallback
+    fun onMiftahFileSaved(invoke: Invoke, result: ActivityResult) {
+        val content = pendingMiftahContent
+        pendingMiftahContent = null
+
+        if (result.resultCode != Activity.RESULT_OK) {
+            invoke.resolve()
+            return
+        }
+
+        try {
+            val uri = result.data?.data
+                ?: throw IllegalStateException("No save location selected")
+
+            val data = content
+                ?: throw IllegalStateException("Miftah content is missing")
+
+            activity.contentResolver.openOutputStream(uri, "wt")
+                ?.bufferedWriter(Charsets.UTF_8)
+                ?.use { it.write(data) }
+                ?: throw IllegalStateException("Could not write Miftah file")
+
+            invoke.resolve()
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Could not save Miftah file")
+        }
+    }
+        if (result.resultCode != Activity.RESULT_OK) {
+            invoke.resolve(JSObject().apply { put("content", "") })
+            return
+        }
+
+        try {
+            val uri = result.data?.data
+                ?: throw IllegalStateException("No file was selected")
+
+            val content = activity.contentResolver.openInputStream(uri)
+                ?.bufferedReader(Charsets.UTF_8)
+                ?.use { it.readText() }
+                ?: throw IllegalStateException("Could not read selected file")
+
+            if (content.isBlank() || content.length > 2 * 1024 * 1024) {
+                throw IllegalArgumentException("Invalid or oversized Miftah file")
+            }
+
+            invoke.resolve(JSObject().apply {
+                put("content", content)
+            })
+        } catch (error: Throwable) {
+            invoke.reject(error.message ?: "Could not read Miftah file")
+        }
+    }
     /** Dark/light system-bar icons to match the app theme. */
     @Command
     fun setBarStyle(invoke: Invoke) {
