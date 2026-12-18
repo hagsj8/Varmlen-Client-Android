@@ -1273,12 +1273,13 @@ async function exportMiftahFile(): Promise<void> {
       data-modal-action="export-miftah-submit"
       disabled={exportPassword.trim().length < 8}
     >
-      نسخ كود مشفّر
+            نسخ كود مشفّر
     </button>
   </div>
-  {/if}
+{/if}
     </div>
   </div>
+{/if}
 
 <style>
   .page-root {
