@@ -428,6 +428,7 @@ pub fn run() {
             parse_vless_uri,
             parse_subscription_body,
             encrypt_miftah_config,
+            save_miftah_file,
             decrypt_miftah_config,
             parse_subscription_response,
             fetch_subscription,
