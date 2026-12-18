@@ -9,6 +9,7 @@
   readClipboard,
   writeClipboard,
   encryptMiftahConfig,
+  saveMiftahFile,
 } from "$lib/api";
   import { formatRate, sessionDuration } from "$lib/session-stats";
   import { releaseActiveControl } from "$lib/modal-lifecycle";
@@ -388,8 +389,12 @@
      break;
 
     case "export-miftah-submit":
-      void exportMiftah();
-      break;
+  void exportMiftah();
+  break;
+
+case "export-miftah-file-submit":
+  void exportMiftahFile();
+  break;
   }
 }
 
@@ -486,31 +491,22 @@
   }
 }
 
-async function exportMiftah(): Promise<void> {
-  const password = exportPassword.trim();
-
-  if (password.length < 8) {
-    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
+async function importMiftah(): Promise<void> {
+  if (!subUrl.trim() || !miftahPassword.trim()) {
+    importError = "أدخل الكود المشفّر وكلمة المرور";
     return;
   }
 
-  exportError = null;
+  importError = null;
 
   try {
-    const payload = await subs.selectedSubscriptionForExport();
-    const plaintext = JSON.stringify(payload);
+    await subs.importMiftahEnvelope(subUrl, miftahPassword);
 
-    const encrypted = await encryptMiftahConfig(
-      plaintext,
-      password,
-    );
-
-    await writeClipboard(encrypted);
-
-    exportPassword = "";
+    subUrl = "";
+    miftahPassword = "";
     closeModal();
   } catch (error) {
-    exportError =
+    importError =
       error instanceof Error ? error.message : String(error);
   }
 }
@@ -1148,16 +1144,30 @@ async function exportMiftah(): Promise<void> {
   {/if}
 
   <div class="modal-actions">
-    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
-      رجوع
-    </button>
     <button
       type="button"
-      class="btn btn-primary"
+      class="btn btn-ghost"
+      data-modal-action="import-back"
+    >
+      رجوع
+    </button>
+
+    <button
+      type="button"
+      class="btn"
       data-modal-action="export-miftah-submit"
       disabled={exportPassword.trim().length < 8}
     >
       تشفير ونسخ الكود
+    </button>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="export-miftah-file-submit"
+      disabled={exportPassword.trim().length < 8}
+    >
+      تصدير ملف Miftah
     </button>
   </div>
 {/if}
