@@ -1,6 +1,7 @@
-import { invoke } from "@tauri-apps/api/core";
 import { save } from "@tauri-apps/plugin-dialog";
 import { writeTextFile } from "@tauri-apps/plugin-fs";
+import { open } from "@tauri-apps/plugin-dialog";
+import { readTextFile } from "@tauri-apps/plugin-fs";
 
 export interface VlessServer {
   id: string;
@@ -543,4 +544,22 @@ export async function saveMiftahFile(
   if (!filePath) return;
 
   await writeTextFile(filePath, envelope);
+}
+export async function openMiftahFile(): Promise<string | null> {
+  const filePath = await open({
+    multiple: false,
+    directory: false,
+    filters: [
+      {
+        name: "Miftah Config",
+        extensions: ["miftah"],
+      },
+    ],
+  });
+
+  if (!filePath || typeof filePath !== "string") {
+    return null;
+  }
+
+  return await readTextFile(filePath);
 }
