@@ -813,6 +813,40 @@ pub async fn write_clipboard(app: tauri::AppHandle, text: String) -> Result<(), 
         Err("use navigator.clipboard on desktop".to_string())
     }
 }
+/// Open a Miftah configuration file.
+#[tauri::command]
+pub async fn open_miftah_file(
+    app: tauri::AppHandle,
+) -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        return crate::mobile_vpn::open_miftah_file(&app);
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = app;
+        Err("Use the desktop file picker".to_string())
+    }
+}
+
+/// Save a Miftah configuration file.
+#[tauri::command]
+pub async fn save_miftah_file(
+    app: tauri::AppHandle,
+    content: String,
+) -> Result<(), String> {
+    #[cfg(target_os = "android")]
+    {
+        return crate::mobile_vpn::save_miftah_file(&app, content);
+    }
+
+    #[cfg(not(target_os = "android"))]
+    {
+        let _ = (app, content);
+        Err("Use the desktop file picker".to_string())
+    }
+}
 
 /// Match the Android system-bar icon colour to the app theme (light → dark icons).
 #[tauri::command]
