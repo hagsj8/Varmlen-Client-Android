@@ -252,6 +252,60 @@ struct ClipResp {
     text: String,
 }
 
+#[derive(serde::Deserialize)]
+struct MiftahFileResp {
+    content: String,
+}
+
+/// Open Android's document picker and read a Miftah file.
+pub fn open_miftah_file<R: Runtime>(
+    app: &AppHandle<R>,
+) -> Result<Option<String>, String> {
+    let vpn = app.state::<Vpn<R>>();
+
+    vpn.0
+        .run_mobile_plugin::<MiftahFileResp>("openMiftahFile", ())
+        .map(|response| {
+            if response.content.is_empty() {
+                None
+            } else {
+                Some(response.content)
+            }
+        })
+        .map_err(|e| e.to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct MiftahFileArgs {
+    content: String,
+}
+
+/// Save encrypted Miftah content using Android's document picker.
+pub fn save_miftah_file<R: Runtime>(
+    app: &AppHandle<R>,
+    content: String,
+) -> Result<(), String> {
+    let vpn = app.state::<Vpn<R>>();
+
+    vpn.0
+        .run_mobile_plugin::<serde_json::Value>(
+            "saveMiftahFile",
+            MiftahFileArgs { content },
+        )
+        .map(|_| ())
+        .map_err(|e| e.to_string())
+}
+
+/// Read the system clipboard (WebView blocks navigator.clipboard on Android).
+pub fn read_clipboard<R: Runtime>(app: &AppHandle<R>) -> Result<String, String> {
+    let vpn = app.state::<Vpn<R>>();
+    vpn.0
+        .run_mobile_plugin::<ClipResp>("readClipboard", ())
+        .map(|r| r.text)
+        .map_err(|e| e.to_string())
+}
+
 /// Read the system clipboard (WebView blocks navigator.clipboard on Android).
 pub fn read_clipboard<R: Runtime>(app: &AppHandle<R>) -> Result<String, String> {
     let vpn = app.state::<Vpn<R>>();
