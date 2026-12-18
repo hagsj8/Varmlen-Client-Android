@@ -51,6 +51,10 @@ jobs:
 
       - name: Build signed Debug APK
         run: npm run tauri android build -- --debug --target aarch64 --apk
+      - name: Test APK archive
+        run: |
+            APK="src-tauri/gen/android/app/build/outputs/apk/universal/debug/app-universal-debug.apk"
+            unzip -t "$APK"
 
       - name: Verify APK signature
         run: |
