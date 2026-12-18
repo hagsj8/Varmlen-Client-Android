@@ -316,54 +316,120 @@ if (
 
 }
 
+
 async selectedServerRaw(): Promise<VlessServer | null> {
-const id = this.selectedServerId;
-if (!id) return null;
+  const id = this.selectedServerId;
+  if (!id) return null;
 
-for (const sub of this.list) {  
-  const srv = sub.servers.find((s) => s.id === id);  
-  if (!srv) continue;  
+  for (const sub of this.list) {
+    const srv = sub.servers.find((s) => s.id === id);
+    if (!srv) continue;
 
-  const draft = srv.editDraft;  
-  if (!draft) return srv.raw;  
+    const draft = srv.editDraft;
+    if (!draft) return srv.raw;
 
-  if (draft.kind === "fields") {  
-    const compiled = compileFieldDraft(draft, srv.raw);  
-    if (!compiled.ok) throw new Error(compiled.error);  
-    return compiled.server;  
-  }  
+    if (draft.kind === "fields") {
+      const compiled = compileFieldDraft(draft, srv.raw);
+      if (!compiled.ok) throw new Error(compiled.error);
+      return compiled.server;
+    }
 
-  const parsed = await parseSubscriptionBody(draft.source);  
+    const parsed = await parseSubscriptionBody(draft.source);
 
-  if (parsed.length !== 1) {  
-    throw new Error(  
-      `location JSON must contain exactly one proxy (found ${parsed.length})`,  
-    );  
-  }  
+    if (parsed.length !== 1) {
+      throw new Error(
+        `location JSON must contain exactly one proxy (found ${parsed.length})`,
+      );
+    }
 
-  return parsed[0];  
-}  
+    return parsed[0];
+  }
 
-return null;
+  return null;
+}
 
+async selectedSubscriptionForExport() {
+  const sub = this.list.find(
+    (item) => item.id === this.selectedSubId,
+  );
+
+  if (!sub) {
+    throw new Error("No subscription selected");
+  }
+
+  if (sub.servers.length === 0) {
+    throw new Error("No servers in subscription");
+  }
+
+  const servers = [];
+
+  for (const srv of sub.servers) {
+    let raw = srv.raw;
+
+    if (srv.editDraft) {
+      if (srv.editDraft.kind === "fields") {
+        const compiled = compileFieldDraft(
+          srv.editDraft,
+          srv.raw,
+        );
+
+        if (!compiled.ok) {
+          throw new Error(compiled.error);
+        }
+
+        raw = compiled.server;
+      } else {
+        const parsed = await parseSubscriptionBody(
+          srv.editDraft.source,
+        );
+
+        if (parsed.length !== 1) {
+          throw new Error(
+            `Invalid edited server: ${srv.name}`,
+          );
+        }
+
+        raw = parsed[0];
+      }
+    }
+
+    servers.push({
+      id: srv.id,
+      flag: srv.flag,
+      name: srv.name,
+      transport: transportSummary(raw),
+      raw,
+    });
+  }
+
+    return {
+    format: "MIFTAH_CONFIG",
+    version: 1,
+    subscriptionName: sub.name,
+    servers,
+  };
 }
 
 toggleCollapse(subId: string): void {
-const s = this.list.find((x) => x.id === subId);
-if (s) {
-s.collapsed = !s.collapsed;
-this.persist();
-}
+  const s = this.list.find((x) => x.id === subId);
+  if (s) {
+    s.collapsed = !s.collapsed;
+    this.persist();
+  }
 }
 
 collapseAll(): void {
-for (const s of this.list) s.collapsed = true;
-this.persist();
+  for (const s of this.list) {
+    s.collapsed = true;
+  }
+  this.persist();
 }
 
 expandAll(): void {
-for (const s of this.list) s.collapsed = false;
-this.persist();
+  for (const s of this.list) {
+    s.collapsed = false;
+  }
+  this.persist();
 }
 
 remove(subId: string): void {
@@ -630,70 +696,141 @@ try {
 - Import an encrypted Miftah configuration.
 - The encrypted envelope is decrypted locally using the supplied password.
   */
-  async importMiftahEnvelope(
+  
+async importMiftahEnvelope(
   envelope: string,
   password: string,
-  ): Promise<void> {
+): Promise<void> {
   const encrypted = envelope.trim();
 
-if (!encrypted) {  
-  throw new Error("Empty Miftah code");  
-}  
+  if (!encrypted) {
+    throw new Error("Empty Miftah code");
+  }
 
-if (!password || password.length < 8) {  
-  throw new Error("Password must be at least 8 characters");  
-}  
+  if (!password || password.length < 8) {
+    throw new Error("Password must be at least 8 characters");
+  }
 
-this.importing = true;  
+  this.importing = true;
 
-try {  
-  const plaintext = await decryptMiftahConfig(  
-    encrypted,  
-    password,  
-  );  
+  try {
+    const plaintext = await decryptMiftahConfig(
+      encrypted,
+      password,
+    );
 
-  const parsed = await parseSubscriptionBody(plaintext);  
+    const payload: unknown = JSON.parse(plaintext);
 
-  if (parsed.length === 0) {  
-    throw new Error("No valid servers found in Miftah config");  
-  }  
+    if (
+      typeof payload !== "object" ||
+      payload === null
+    ) {
+      throw new Error("Invalid Miftah configuration");
+    }
 
-  const servers = parsed.map(toServerEntry);  
+    const data = payload as {
+      format?: unknown;
+      version?: unknown;
+      subscriptionName?: unknown;
+      servers?: unknown;
+    };
 
-  const sub: Subscription = {  
-    id: crypto.randomUUID(),  
-    name:  
-      servers.length === 1  
-        ? "Miftah Configuration"  
-        : "Miftah Configurations",  
-    description: null,  
-    url: "miftah://local",  
-    importedAt: new Date().toISOString(),  
-    updateIntervalHours: null,  
-    usedBytes: 0,  
-    totalBytes: 0,  
-    expiresAtUnix: null,  
-    supportUrl: null,  
-    webPageUrl: null,  
-    sourceJson: null,  
-    jsonEdited: false,  
-    servers,  
-    collapsed: false,  
-    pinned: false,  
-  };  
+    if (
+      data.format !== "MIFTAH_CONFIG" ||
+      data.version !== 1 ||
+      !Array.isArray(data.servers) ||
+      data.servers.length === 0
+    ) {
+      throw new Error("Unsupported or invalid Miftah configuration");
+    }
 
-  this.list = mergeManualConfigurations([  
-    ...this.list,  
-    sub,  
-  ]);  
+    const servers: ServerEntry[] = [];
 
-  this.reconcileSelection();  
-  this.persist();  
-} finally {  
-  this.importing = false;  
+    for (const item of data.servers) {
+      if (
+        typeof item !== "object" ||
+        item === null
+      ) {
+        throw new Error("Invalid server entry");
+      }
+
+      const entry = item as {
+        id?: unknown;
+        flag?: unknown;
+        name?: unknown;
+        transport?: unknown;
+        raw?: unknown;
+      };
+
+      if (
+        typeof entry.raw !== "object" ||
+        entry.raw === null
+      ) {
+        throw new Error("Invalid server data");
+      }
+
+      const raw = entry.raw as VlessServer;
+
+      if (
+        typeof raw.host !== "string" ||
+        typeof raw.port !== "number" ||
+        typeof raw.protocol !== "string" ||
+        typeof raw.label !== "string"
+      ) {
+        throw new Error("Invalid server configuration");
+      }
+
+      servers.push({
+        id: crypto.randomUUID(),
+        flag:
+          typeof entry.flag === "string"
+            ? entry.flag
+            : flagFor(raw.label),
+        name:
+          typeof entry.name === "string"
+            ? entry.name
+            : stripLeadingFlag(raw.label),
+        transport: transportSummary(raw),
+        raw,
+        editDraft: null,
+      });
+    }
+
+    const sub: Subscription = {
+      id: crypto.randomUUID(),
+      name:
+        typeof data.subscriptionName === "string" &&
+        data.subscriptionName.trim()
+          ? data.subscriptionName.trim()
+          : "Miftah Configuration",
+      description: null,
+      url: "miftah://local",
+      importedAt: new Date().toISOString(),
+      updateIntervalHours: null,
+      usedBytes: 0,
+      totalBytes: 0,
+      expiresAtUnix: null,
+      supportUrl: null,
+      webPageUrl: null,
+      sourceJson: null,
+      jsonEdited: false,
+      servers,
+      collapsed: false,
+      pinned: false,
+    };
+
+    this.list = mergeManualConfigurations([
+      ...this.list,
+      sub,
+    ]);
+
+    this.reconcileSelection();
+    this.persist();
+  } finally {
+    this.importing = false;
+  }
 }
 
-}
 
 async refresh(
 subId: string,
