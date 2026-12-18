@@ -697,139 +697,158 @@ try {
 - The encrypted envelope is decrypted locally using the supplied password.
   */
   
-async importMiftahEnvelope(
-  envelope: string,
-  password: string,
-): Promise<void> {
-  const encrypted = envelope.trim();
+  async importMiftahEnvelope(
+    envelope: string,
+    password: string,
+  ): Promise<void> {
+    const encrypted = envelope.trim();
 
-  if (!encrypted) {
-    throw new Error("Empty Miftah code");
-  }
-
-  if (!password || password.length < 8) {
-    throw new Error("Password must be at least 8 characters");
-  }
-
-  this.importing = true;
-
-  try {
-    const plaintext = await decryptMiftahConfig(
-      encrypted,
-      password,
-    );
-
-    const payload: unknown = JSON.parse(plaintext);
-
-    if (
-      typeof payload !== "object" ||
-      payload === null
-    ) {
-      throw new Error("Invalid Miftah configuration");
+    if (!encrypted) {
+      throw new Error("Empty Miftah code");
     }
 
-    const data = payload as {
-      format?: unknown;
-      version?: unknown;
-      subscriptionName?: unknown;
-      servers?: unknown;
-    };
-
-    if (
-      data.format !== "MIFTAH_CONFIG" ||
-      data.version !== 1 ||
-      !Array.isArray(data.servers) ||
-      data.servers.length === 0
-    ) {
-      throw new Error("Unsupported or invalid Miftah configuration");
+    if (!password || password.length < 8) {
+      throw new Error("Password must be at least 8 characters");
     }
 
-    const servers: ServerEntry[] = [];
+    this.importing = true;
 
-    for (const item of data.servers) {
-      if (
-        typeof item !== "object" ||
-        item === null
-      ) {
-        throw new Error("Invalid server entry");
+    try {
+      const plaintext = await decryptMiftahConfig(
+        encrypted,
+        password,
+      );
+
+      let payload: unknown;
+
+      try {
+        payload = JSON.parse(plaintext);
+      } catch {
+        throw new Error("Invalid Miftah configuration");
       }
 
-      const entry = item as {
-        id?: unknown;
-        flag?: unknown;
-        name?: unknown;
-        transport?: unknown;
-        raw?: unknown;
+      if (
+        typeof payload !== "object" ||
+        payload === null
+      ) {
+        throw new Error("Invalid Miftah configuration");
+      }
+
+      const data = payload as {
+        format?: unknown;
+        version?: unknown;
+        subscriptionName?: unknown;
+        servers?: unknown;
       };
 
       if (
-        typeof entry.raw !== "object" ||
-        entry.raw === null
+        data.format !== "MIFTAH_CONFIG" ||
+        data.version !== 1 ||
+        !Array.isArray(data.servers)
       ) {
-        throw new Error("Invalid server data");
+        throw new Error("Unsupported Miftah configuration");
       }
-
-      const raw = entry.raw as VlessServer;
 
       if (
-        typeof raw.host !== "string" ||
-        typeof raw.port !== "number" ||
-        typeof raw.protocol !== "string" ||
-        typeof raw.label !== "string"
+        data.servers.length === 0 ||
+        data.servers.length > 500
       ) {
-        throw new Error("Invalid server configuration");
+        throw new Error("Invalid number of servers");
       }
 
-      servers.push({
+      const servers: ServerEntry[] = [];
+
+      for (const item of data.servers) {
+        if (
+          typeof item !== "object" ||
+          item === null
+        ) {
+          throw new Error("Invalid server entry");
+        }
+
+        const entry = item as {
+          name?: unknown;
+          flag?: unknown;
+          transport?: unknown;
+          raw?: unknown;
+        };
+
+        if (
+          typeof entry.raw !== "object" ||
+          entry.raw === null
+        ) {
+          throw new Error("Invalid server configuration");
+        }
+
+        const raw = entry.raw as VlessServer;
+
+        if (
+          typeof raw.host !== "string" ||
+          !raw.host.trim() ||
+          typeof raw.port !== "number" ||
+          !Number.isInteger(raw.port) ||
+          raw.port < 1 ||
+          raw.port > 65535 ||
+          typeof raw.protocol !== "string"
+        ) {
+          throw new Error("Invalid server configuration");
+        }
+
+        servers.push({
+          id: crypto.randomUUID(),
+          flag:
+            typeof entry.flag === "string"
+              ? entry.flag
+              : flagFor(raw.label),
+          name:
+            typeof entry.name === "string"
+              ? entry.name
+              : stripLeadingFlag(raw.label),
+          transport:
+            typeof entry.transport === "string"
+              ? entry.transport
+              : transportSummary(raw),
+          raw,
+          editDraft: null,
+        });
+      }
+
+      const sub: Subscription = {
         id: crypto.randomUUID(),
-        flag:
-          typeof entry.flag === "string"
-            ? entry.flag
-            : flagFor(raw.label),
         name:
-          typeof entry.name === "string"
-            ? entry.name
-            : stripLeadingFlag(raw.label),
-        transport: transportSummary(raw),
-        raw,
-        editDraft: null,
-      });
+          typeof data.subscriptionName === "string" &&
+          data.subscriptionName.trim()
+            ? data.subscriptionName.trim()
+            : servers.length === 1
+              ? "Miftah Configuration"
+              : "Miftah Configurations",
+        description: null,
+        url: "miftah://local",
+        importedAt: new Date().toISOString(),
+        updateIntervalHours: null,
+        usedBytes: 0,
+        totalBytes: 0,
+        expiresAtUnix: null,
+        supportUrl: null,
+        webPageUrl: null,
+        sourceJson: null,
+        jsonEdited: false,
+        servers,
+        collapsed: false,
+        pinned: false,
+      };
+
+      this.list = mergeManualConfigurations([
+        ...this.list,
+        sub,
+      ]);
+
+      this.reconcileSelection();
+      this.persist();
+    } finally {
+      this.importing = false;
     }
-
-    const sub: Subscription = {
-      id: crypto.randomUUID(),
-      name:
-        typeof data.subscriptionName === "string" &&
-        data.subscriptionName.trim()
-          ? data.subscriptionName.trim()
-          : "Miftah Configuration",
-      description: null,
-      url: "miftah://local",
-      importedAt: new Date().toISOString(),
-      updateIntervalHours: null,
-      usedBytes: 0,
-      totalBytes: 0,
-      expiresAtUnix: null,
-      supportUrl: null,
-      webPageUrl: null,
-      sourceJson: null,
-      jsonEdited: false,
-      servers,
-      collapsed: false,
-      pinned: false,
-    };
-
-    this.list = mergeManualConfigurations([
-      ...this.list,
-      sub,
-    ]);
-
-    this.reconcileSelection();
-    this.persist();
-  } finally {
-    this.importing = false;
   }
-}
 
 
 async refresh(
