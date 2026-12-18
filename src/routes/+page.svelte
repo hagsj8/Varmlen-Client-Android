@@ -5,7 +5,11 @@
   import { conn } from "$lib/conn.svelte";
   import { subs } from "$lib/subs.svelte";
   import { t } from "$lib/i18n.svelte";
-  import { readClipboard } from "$lib/api";
+  import {
+  readClipboard,
+  writeClipboard,
+  encryptMiftahConfig,
+} from "$lib/api";
   import { formatRate, sessionDuration } from "$lib/session-stats";
   import { releaseActiveControl } from "$lib/modal-lifecycle";
   import { modalActionFromTarget } from "$lib/modal-events";
@@ -40,9 +44,13 @@
   /** Whether the list has moved off its first row: the top edge is shaded only
    *  then, so at rest the first card is not dimmed for nothing. */
   let listScrolled = $state(false);
-  let importMode = $state<"choose" | "link" | "json" | "miftah">("choose");
+  let importMode = $state<
+  "choose" | "link" | "json" | "miftah" | "export"
+  >("choose");
   let subUrl = $state("");
   let miftahPassword = $state("");
+  let exportPassword = $state("");
+  let exportError = $state<string | null>(null);
   let importError = $state<string | null>(null);
   let openMenuFor = $state<string | null>(null);
   let infoFor = $state<Subscription | null>(null);
@@ -327,42 +335,63 @@
   }
 
   function handleModalAction(action: string): void {
-    switch (action) {
-      case "close":
-        closeModal();
-        break;
-      case "save-location":
-        void saveLocationDraft();
-        break;
-      case "save-subscription-json":
-        void saveJson();
-        break;
-      case "save-rename":
-        commitRename();
-        break;
-      case "import-clipboard":
-        void importFromClipboard();
-        break;
-      case "import-link":
-        setImportMode("link");
-        break;
-      case "import-json":
-        setImportMode("json");
-        break;
-      case "import-back":
-        setImportMode("choose");
-        break;
-            case "import-submit":
-        void importSubscription();
-        break;
-      case "import-miftah":
-        setImportMode("miftah");
-        break;
-      case "import-miftah-submit":
-        void importMiftah();
-        break;
-    }
+  switch (action) {
+    case "close":
+      closeModal();
+      break;
+
+    case "save-location":
+      void saveLocationDraft();
+      break;
+
+    case "save-subscription-json":
+      void saveJson();
+      break;
+
+    case "save-rename":
+      commitRename();
+      break;
+
+    case "import-clipboard":
+      void importFromClipboard();
+      break;
+
+    case "import-link":
+      setImportMode("link");
+      break;
+
+    case "import-json":
+      setImportMode("json");
+      break;
+
+    case "import-back":
+      setImportMode("choose");
+      break;
+
+    case "import-submit":
+      void importSubscription();
+      break;
+
+    case "import-miftah":
+      setImportMode("miftah");
+      break;
+
+    case "import-miftah-submit":
+      void importMiftah();
+      break;
+
+    case "export-miftah":
+    importMode = "export";
+    exportError = null;
+    exportPassword = "";
+   openModal("import");
+     break;
+
+    case "export-miftah-submit":
+      void exportMiftah();
+      break;
   }
+}
 
   function handleRootClick(event: MouseEvent): void {
     const boundary = event.currentTarget as HTMLElement;
@@ -457,21 +486,32 @@
   }
 }
 
-async function importMiftah(): Promise<void> {
-  if (!subUrl.trim() || !miftahPassword.trim()) {
-    importError = "أدخل الكود المشفّر وكلمة المرور";
+async function exportMiftah(): Promise<void> {
+  const password = exportPassword.trim();
+
+  if (password.length < 8) {
+    exportError = "كلمة المرور يجب أن تكون 8 أحرف على الأقل";
     return;
   }
 
-  importError = null;
+  exportError = null;
 
   try {
-    await subs.importMiftahEnvelope(subUrl, miftahPassword);
-    subUrl = "";
-    miftahPassword = "";
+    const payload = await subs.selectedSubscriptionForExport();
+    const plaintext = JSON.stringify(payload);
+
+    const encrypted = await encryptMiftahConfig(
+      plaintext,
+      password,
+    );
+
+    await writeClipboard(encrypted);
+
+    exportPassword = "";
     closeModal();
   } catch (error) {
-    importError = error instanceof Error ? error.message : String(error);
+    exportError =
+      error instanceof Error ? error.message : String(error);
   }
 }
 
@@ -958,28 +998,44 @@ async function importMiftah(): Promise<void> {
         </button>
       </header>
       
+
 {#if importMode === "choose"}
   <p class="muted">{t("import.hint")}</p>
+
   <div class="import-choice">
-    <button type="button" class="btn btn-primary" data-modal-action="import-clipboard" disabled={subs.importing}>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="import-clipboard"
+      disabled={subs.importing}
+    >
       {subs.importing ? t("import.importing") : t("import.fromClipboard")}
     </button>
-    <button type="button" class="btn" data-modal-action="import-link" disabled={subs.importing}>
+
+    <button type="button" class="btn" data-modal-action="import-link">
       {t("import.link")}
     </button>
-    <button type="button" class="btn" data-modal-action="import-json" disabled={subs.importing}>
+
+    <button type="button" class="btn" data-modal-action="import-json">
       {t("import.json")}
     </button>
-    <button type="button" class="btn" data-modal-action="import-miftah" disabled={subs.importing}>
+
+    <button type="button" class="btn" data-modal-action="import-miftah">
       استيراد كود Miftah مشفّر
     </button>
+
+    <button type="button" class="btn" data-modal-action="export-miftah">
+      تصدير كود Miftah مشفّر
+    </button>
   </div>
+
   {#if importError}
     <div class="error">{importError}</div>
   {/if}
 
 {:else if importMode === "link"}
   <p class="muted">{t("import.linkHint")}</p>
+
   <input
     type="text"
     class="import-link"
@@ -988,38 +1044,53 @@ async function importMiftah(): Promise<void> {
     data-enter-action="import-submit"
     disabled={subs.importing}
   />
+
   {#if importError}
     <div class="error">{importError}</div>
   {/if}
+
   <div class="modal-actions">
-    <button type="button" class="btn btn-ghost" data-modal-action="import-back" disabled={subs.importing}>
+    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
       {t("import.back")}
     </button>
-    <button type="button" class="btn btn-primary" data-modal-action="import-submit" disabled={subs.importing || !subUrl.trim()}>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="import-submit"
+      disabled={subs.importing || !subUrl.trim()}
+    >
       {subs.importing ? t("import.importing") : t("import.add")}
     </button>
   </div>
 
-      {:else if importMode === "json"}
-        <p class="muted">{t("import.jsonHint")}</p>
-        <textarea
-          class="import-json"
-          placeholder={'{\n  "outbounds": [ … ]\n}'}
-          bind:value={subUrl}
-          spellcheck="false"
-          disabled={subs.importing}
-        ></textarea>
-        {#if importError}
-          <div class="error">{importError}</div>
-        {/if}
-        <div class="modal-actions">
-          <button type="button" class="btn btn-ghost" data-modal-action="import-back" disabled={subs.importing}>
-            {t("import.back")}
-          </button>
-          <button type="button" class="btn btn-primary" data-modal-action="import-submit" disabled={subs.importing || !subUrl.trim()}>
-            {subs.importing ? t("import.importing") : t("import.add")}
-          </button>
-        </div>
+{:else if importMode === "json"}
+  <p class="muted">{t("import.jsonHint")}</p>
+
+  <textarea
+    class="import-json"
+    placeholder={'{\n  "outbounds": [ … ]\n}'}
+    bind:value={subUrl}
+    spellcheck="false"
+    disabled={subs.importing}
+  ></textarea>
+
+  {#if importError}
+    <div class="error">{importError}</div>
+  {/if}
+
+  <div class="modal-actions">
+    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
+      {t("import.back")}
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="import-submit"
+      disabled={subs.importing || !subUrl.trim()}
+    >
+      {subs.importing ? t("import.importing") : t("import.add")}
+    </button>
+  </div>
 
 {:else if importMode === "miftah"}
   <p class="muted">
@@ -1047,29 +1118,50 @@ async function importMiftah(): Promise<void> {
   {/if}
 
   <div class="modal-actions">
-    <button
-      type="button"
-      class="btn btn-ghost"
-      data-modal-action="import-back"
-      disabled={subs.importing}
-    >
+    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
       رجوع
     </button>
-
     <button
       type="button"
       class="btn btn-primary"
       data-modal-action="import-miftah-submit"
       disabled={subs.importing || !subUrl.trim() || !miftahPassword.trim()}
     >
-      {subs.importing ? "جارٍ فك التشفير..." : "فك التشفير والاستيراد"}
+      فك التشفير والاستيراد
     </button>
   </div>
 
-      {/if}
-    </div>
+{:else if importMode === "export"}
+  <p class="muted">
+    أدخل كلمة مرور لتشفير جميع سيرفرات الاشتراك المحدد.
+  </p>
+
+  <input
+    type="password"
+    class="import-link"
+    placeholder="كلمة مرور التشفير (8 أحرف على الأقل)"
+    bind:value={exportPassword}
+  />
+
+  {#if exportError}
+    <div class="error">{exportError}</div>
+  {/if}
+
+  <div class="modal-actions">
+    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
+      رجوع
+    </button>
+    <button
+      type="button"
+      class="btn btn-primary"
+      data-modal-action="export-miftah-submit"
+      disabled={exportPassword.trim().length < 8}
+    >
+      تشفير ونسخ الكود
+    </button>
   </div>
 {/if}
+
 </div>
 
 <style>
