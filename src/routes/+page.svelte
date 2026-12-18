@@ -9,7 +9,9 @@
   readClipboard,
   writeClipboard,
   encryptMiftahConfig,
+  decryptMiftahConfig,
   saveMiftahFile,
+  openMiftahFile,
 } from "$lib/api";
   import { formatRate, sessionDuration } from "$lib/session-stats";
   import { releaseActiveControl } from "$lib/modal-lifecycle";
@@ -395,6 +397,10 @@
 case "export-miftah-file-submit":
   void exportMiftahFile();
   break;
+
+case "import-miftah-file-submit":
+  void importMiftahFile();
+  break;
   }
 }
 
@@ -503,6 +509,32 @@ async function importMiftah(): Promise<void> {
     await subs.importMiftahEnvelope(subUrl, miftahPassword);
 
     subUrl = "";
+    miftahPassword = "";
+    closeModal();
+  } catch (error) {
+    importError =
+      error instanceof Error ? error.message : String(error);
+  }
+}
+
+async function importMiftahFile(): Promise<void> {
+  if (!miftahPassword.trim()) {
+    importError = "أدخل كلمة المرور";
+    return;
+  }
+
+  importError = null;
+
+  try {
+    const envelope = await openMiftahFile();
+
+    if (!envelope) return;
+
+    await subs.importMiftahEnvelope(
+      envelope,
+      miftahPassword,
+    );
+
     miftahPassword = "";
     closeModal();
   } catch (error) {
@@ -1090,7 +1122,7 @@ async function importMiftah(): Promise<void> {
 
 {:else if importMode === "miftah"}
   <p class="muted">
-    أدخل الكود المشفّر وكلمة المرور الخاصة به.
+    أدخل الكود المشفّر أو اختر ملف Miftah، ثم أدخل كلمة المرور.
   </p>
 
   <textarea
@@ -1114,36 +1146,6 @@ async function importMiftah(): Promise<void> {
   {/if}
 
   <div class="modal-actions">
-    <button type="button" class="btn btn-ghost" data-modal-action="import-back">
-      رجوع
-    </button>
-    <button
-      type="button"
-      class="btn btn-primary"
-      data-modal-action="import-miftah-submit"
-      disabled={subs.importing || !subUrl.trim() || !miftahPassword.trim()}
-    >
-      فك التشفير والاستيراد
-    </button>
-  </div>
-
-{:else if importMode === "export"}
-  <p class="muted">
-    أدخل كلمة مرور لتشفير جميع سيرفرات الاشتراك المحدد.
-  </p>
-
-  <input
-    type="password"
-    class="import-link"
-    placeholder="كلمة مرور التشفير (8 أحرف على الأقل)"
-    bind:value={exportPassword}
-  />
-
-  {#if exportError}
-    <div class="error">{exportError}</div>
-  {/if}
-
-  <div class="modal-actions">
     <button
       type="button"
       class="btn btn-ghost"
@@ -1155,19 +1157,19 @@ async function importMiftah(): Promise<void> {
     <button
       type="button"
       class="btn"
-      data-modal-action="export-miftah-submit"
-      disabled={exportPassword.trim().length < 8}
+      data-modal-action="import-miftah-file-submit"
+      disabled={subs.importing || !miftahPassword.trim()}
     >
-      تشفير ونسخ الكود
+      اختيار ملف واستيراده
     </button>
 
     <button
       type="button"
       class="btn btn-primary"
-      data-modal-action="export-miftah-file-submit"
-      disabled={exportPassword.trim().length < 8}
+      data-modal-action="import-miftah-submit"
+      disabled={subs.importing || !subUrl.trim() || !miftahPassword.trim()}
     >
-      تصدير ملف Miftah
+      فك التشفير والاستيراد
     </button>
   </div>
 {/if}
