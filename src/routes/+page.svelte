@@ -1189,9 +1189,14 @@
       {t("import.link")}
     </button>
 
-    <button type="button" class="btn" data-modal-action="import-json">
-      {t("import.json")}
-    </button>
+    <button
+  type="button"
+  class="btn"
+  data-modal-action="import-json"
+  onclick={() => alert("JSON CLICK WORKS")}
+>
+  {t("import.json")}
+</button>
 
     <button type="button" class="btn" data-modal-action="import-miftah">
       استيراد كود Miftah مشفّر
