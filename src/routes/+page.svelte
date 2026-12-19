@@ -569,6 +569,7 @@
   class="page-root"
   role="presentation"
   onclick={handleRootClick}
+  ontouchstart={() => console.log("TOUCH RECEIVED")}
   onkeydown={handleRootKeydown}
 >
   <div class="home">
