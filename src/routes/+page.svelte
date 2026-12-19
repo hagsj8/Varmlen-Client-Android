@@ -375,10 +375,15 @@
   }
 
   function handleRootClick(event: MouseEvent): void {
-    const boundary = event.currentTarget as HTMLElement;
-    const action = modalActionFromTarget(event.target, boundary);
-    if (action) handleModalAction(action);
-  }
+  console.log("ROOT CLICK:", event.target);
+
+  const boundary = event.currentTarget as HTMLElement;
+  const action = modalActionFromTarget(event.target, boundary);
+
+  console.log("MODAL ACTION:", action);
+
+  if (action) handleModalAction(action);
+}
 
   function handleRootKeydown(event: KeyboardEvent): void {
     if (event.key === "Escape") {
